@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  resumes Resume[]
+
+  @@map("users")
+}
+
+model Resume {
+  id            String    @id @default(uuid())
+  userId        String
+  title         String
+  targetJob     String?
+  targetCompany String?
+  template      String    @default("classic-ats")
+  isActive      Boolean   @default(true)
+  lastAtsScore  Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content     ResumeContent?
+  versions    ResumeVersion[]
+  atsAnalyses AtsAnalysis[]
+
+  @@map("resumes")
+}
+
+model ResumeContent {
+  id       String @id @default(uuid())
+  resumeId String @unique
+
+  personalInfo   String @default("{}")
+  summary        String?
+  skills         String @default("[]")
+  experience     String @default("[]")
+  education      String @default("[]")
+  projects       String @default("[]")
+  certifications String @default("[]")
+  achievements   String @default("[]")
+  awards         String @default("[]")
+  publications   String @default("[]")
+  volunteer      String @default("[]")
+  languages      String @default("[]")
+  interests      String @default("[]")
+  sectionOrder   String @default("[]")
+  sectionEnabled String @default("{}")
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@map("resume_contents")
+}
+
+model ResumeVersion {
+  id              String   @id @default(uuid())
+  resumeId        String
+  versionNum      Int
+  label           String?
+  contentSnapshot String
+  createdAt       DateTime @default(now())
+  createdBy       String   @default("user")
+
+  resume Resume @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+
+  @@map("resume_versions")
+}
+
+model JobDescription {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String?
+  rawText   String
+  analysis  String?
+  createdAt DateTime @default(now())
+
+  atsAnalyses AtsAnalysis[]
+
+  @@map("job_descriptions")
+}
+
+model AtsAnalysis {
+  id               String   @id @default(uuid())
+  resumeId         String
+  jobDescriptionId String
+  score            Int
+  details          String
+  createdAt        DateTime @default(now())
+
+  resume         Resume         @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  jobDescription JobDescription @relation(fields: [jobDescriptionId], references: [id], onDelete: Cascade)
+
+  @@map("ats_analyses")
+}
